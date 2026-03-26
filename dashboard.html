@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExamPortal — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1a2b4a; --gold:#c9972b; --gold-light:#f5e6c4;
+  --cream:#f7f4ef; --paper:#fff; --border:#e2ddd5; --muted:#7a7060;
+  --accent:#3b6fd4; --r:12px;
+  --shadow-sm:0 1px 4px rgba(0,0,0,.06); --shadow:0 3px 16px rgba(0,0,0,.09); --shadow-lg:0 8px 40px rgba(0,0,0,.13);
+  --green:#1d7a4f; --green-bg:#d4f0e2; --red:#b53030; --red-bg:#fde8e8;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px;scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:#1e1e1e;min-height:100vh}
+
+/* Header */
+.site-header{background:var(--navy);padding:0 40px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,.22)}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Playfair Display',serif;color:#fff;font-size:1.1rem}
+.crest{width:32px;height:32px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;color:var(--navy);flex-shrink:0}
+.header-right{display:flex;align-items:center;gap:14px}
+.user-chip{display:flex;align-items:center;gap:8px;font-size:.82rem;color:rgba(255,255,255,.75)}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:#fff;flex-shrink:0}
+.btn-logout{padding:5px 13px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:none;color:rgba(255,255,255,.7);font-family:'DM Sans',sans-serif;font-size:.78rem;cursor:pointer;transition:all .2s}
+.btn-logout:hover{border-color:#fff;color:#fff}
+
+/* Views */
+.view{display:none}.view.active{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* Hero */
+.hero{background:var(--navy);padding:52px 40px 56px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+.hero::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:48px;background:var(--cream);clip-path:ellipse(56% 100% at 50% 100%)}
+.hero-inner{position:relative;z-index:1;max-width:920px}
+.hero-label{font-family:'JetBrains Mono',monospace;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.hero-label::before{content:'';display:inline-block;width:20px;height:1px;background:var(--gold)}
+.hero-title{font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:700;color:#fff;line-height:1.2;margin-bottom:10px}
+.hero-sub{font-size:.92rem;color:rgba(255,255,255,.55);max-width:420px;line-height:1.6}
+
+/* Body */
+.page-body{max-width:960px;margin:0 auto;padding:44px 40px 64px}
+.section-label{font-family:'JetBrains Mono',monospace;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Subject groups */
+.subject-group{margin-bottom:40px}
+.subject-group-header{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.subject-group-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.subject-group-name{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--navy)}
+.subject-group-count{font-size:.75rem;color:var(--muted);margin-left:auto;font-family:'JetBrains Mono',monospace}
+
+/* Quiz cards */
+.quiz-list{display:flex;flex-direction:column;gap:11px}
+.quiz-card{background:var(--paper);border:1px solid var(--border);border-radius:var(--r);padding:20px 24px;display:flex;align-items:center;gap:18px;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.quiz-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--card-color,var(--accent));opacity:0;transition:opacity .2s}
+.quiz-card:hover{transform:translateX(5px);box-shadow:var(--shadow);border-color:var(--card-color,var(--accent))}
+.quiz-card:hover::before{opacity:1}
+.quiz-card.has-attempt{border-left:3px solid var(--card-color,var(--accent))}
+.quiz-icon-box{width:42px;height:42px;border-radius:9px;background:var(--cream);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;transition:background .2s}
+.quiz-card:hover .quiz-icon-box{background:var(--card-color,var(--accent));border-color:transparent}
+.quiz-info{flex:1;min-width:0}
+.quiz-title{font-size:.96rem;font-weight:600;color:var(--navy);margin-bottom:3px}
+.quiz-subtitle{font-size:.77rem;color:var(--muted);line-height:1.4}
+.quiz-pills{display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}
+.pill{font-size:.7rem;font-weight:500;padding:3px 9px;border-radius:20px;background:var(--cream);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.pill.easy{background:#d4f0e2;color:#1d7a4f;border-color:#a8dfc5}
+.pill.medium{background:#fff0d6;color:#b06000;border-color:#f5d898}
+.pill.hard{background:#fde8e8;color:#b53030;border-color:#f5b8b8}
+.pill.pass{background:var(--green-bg);color:var(--green);border-color:#a8dfc5}
+.pill.fail{background:var(--red-bg);color:var(--red);border-color:#f5b8b8}
+.quiz-arrow{color:var(--muted);font-size:1.05rem;flex-shrink:0;transition:transform .2s,color .2s}
+.quiz-card:hover .quiz-arrow{transform:translateX(4px);color:var(--card-color,var(--accent))}
+
+/* Attempt history card */
+.attempts-section{margin-top:12px}
+.attempts-label{font-size:.72rem;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px}
+.attempt-row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--cream);border-radius:7px;margin-bottom:6px;font-size:.8rem;color:var(--muted)}
+.attempt-row .att-score{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--navy);margin-left:auto}
+.attempt-row .att-date{font-size:.72rem}
+
+/* Empty */
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-state .em{font-size:2.5rem;margin-bottom:14px}
+.empty-state h3{font-family:'Playfair Display',serif;color:var(--navy);margin-bottom:6px}
+.empty-state p{font-size:.85rem;line-height:1.6}
+
+/* Loading skeleton */
+.skeleton{background:linear-gradient(90deg,#eee 25%,#f5f5f5 50%,#eee 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+@media(max-width:680px){
+  .hero,.page-body{padding-left:18px;padding-right:18px}
+  .hero-title{font-size:1.8rem}
+  .quiz-pills{display:none}
+}
+
+/* Review modal */
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(10,20,40,.5);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--paper);border-radius:16px;width:100%;max-width:760px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 28px 90px rgba(0,0,0,.35);animation:mIn .22s ease}
+@keyframes mIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-header{padding:20px 28px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;flex-shrink:0}
+.modal-header h3{font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--navy);margin-bottom:3px}
+.modal-header p{font-size:.78rem;color:var(--muted)}
+.modal-close{background:none;border:none;font-size:1.3rem;color:var(--muted);cursor:pointer;padding:2px 6px;line-height:1;transition:color .15s}
+.modal-close:hover{color:var(--navy)}
+.modal-body{padding:20px 28px;overflow-y:auto;flex:1}
+.modal-body::-webkit-scrollbar{width:4px}
+.modal-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.modal-footer{padding:14px 28px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-shrink:0}
+.modal-btn{padding:9px 22px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s}
+.modal-btn.secondary{background:transparent;color:var(--navy);border:1.5px solid var(--border)}
+.modal-btn.secondary:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Review items inside modal */
+.review-modal-item{border:1px solid var(--border);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.review-modal-item.correct{border-color:var(--green)}
+.review-modal-item.wrong{border-color:var(--red)}
+.rmi-header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.rmi-header.correct{background:var(--green-bg);border-bottom-color:#a8dfc5}
+.rmi-header.wrong{background:var(--red-bg);border-bottom-color:#f5b8b8}
+.rmi-num{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted);flex-shrink:0}
+.rmi-text{font-size:.9rem;font-weight:500;color:var(--navy);flex:1;line-height:1.4}
+.rmi-badge{font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:12px;flex-shrink:0}
+.rmi-badge.correct{background:var(--green);color:#fff}
+.rmi-badge.wrong{background:var(--red);color:#fff}
+.rmi-body{padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.rmi-answer-row{display:flex;gap:8px;font-size:.82rem;align-items:flex-start}
+.rmi-answer-row .lbl{color:var(--muted);font-weight:600;white-space:nowrap;min-width:110px;flex-shrink:0}
+.rmi-answer-row .val{color:var(--navy);line-height:1.4}
+.rmi-answer-row .val.correct-val{color:var(--green);font-weight:500}
+.rmi-answer-row .val.wrong-val{color:var(--red)}
+.rmi-explanation{margin-top:6px;padding:9px 12px;background:#f0f4f8;border-radius:6px;font-size:.79rem;color:var(--muted);line-height:1.5;border-left:3px solid var(--accent)}
+
+/* Review button on attempt row */
+.attempt-row{cursor:pointer;transition:background .15s}
+.attempt-row:hover{background:#ede9e0}
+.att-review-link{font-size:.72rem;color:var(--accent);text-decoration:underline;cursor:pointer;flex-shrink:0}
+
+/* Score summary bar */
+.review-summary{display:flex;gap:16px;padding:14px 16px;background:var(--cream);border-radius:9px;margin-bottom:18px;align-items:center;flex-wrap:wrap}
+.review-summary .rs-val{font-family:'JetBrains Mono',monospace;font-size:1.1rem;font-weight:700;color:var(--navy)}
+.review-summary .rs-lbl{font-size:.72rem;color:var(--muted);margin-top:1px}
+.review-summary .rs-sep{width:1px;background:var(--border);align-self:stretch;flex-shrink:0}
+.rs-score.pass{color:var(--green)}
+.rs-score.fail{color:var(--red)}
+
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand"><div class="crest">EP</div>ExamPortal</div>
+  <div class="header-right">
+    <div class="user-chip">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <span id="user-name">Loading…</span>
+    </div>
+    <button class="btn-logout" id="btn-logout">Sign Out</button>
+  </div>
+</header>
+
+<div id="view-dashboard" class="view active">
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="hero-label">My Exams</div>
+      <h1 class="hero-title" id="hero-greeting">Welcome back</h1>
+      <p class="hero-sub">Your assigned exams are listed below. Click any exam to begin or continue.</p>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="section-label">Assigned Exams</div>
+    <div id="assignments-container">
+      <!-- skeleton -->
+      <div style="display:flex;flex-direction:column;gap:11px">
+        <div class="skeleton" style="height:74px"></div>
+        <div class="skeleton" style="height:74px"></div>
+        <div class="skeleton" style="height:74px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+// ── CONFIG ──────────────────────────────────────────────────
+const SUPABASE_URL  = 'https://aodscryqciuijocnjmnb.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvZHNjcnlxY2l1aWpvY25qbW5iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzNzYyNTcsImV4cCI6MjA4OTk1MjI1N30.PccLR_q3w7wbbeCZdnIBKVaNc6n03RQIab6-2-WHk4E';
+// ────────────────────────────────────────────────────────────
+
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// Auth guard
+const { data: { session } } = await sb.auth.getSession();
+if (!session) { window.location.href = 'index.html'; }
+
+const userId = session.user.id;
+
+// Load profile
+const { data: profile } = await sb.from('profiles').select('*').eq('id', userId).single();
+if (profile?.role === 'admin') { window.location.href = 'admin.html'; }
+
+// Render header
+const name = profile?.full_name || session.user.email.split('@')[0];
+document.getElementById('user-name').textContent    = name;
+document.getElementById('user-avatar').textContent  = name.charAt(0).toUpperCase();
+document.getElementById('hero-greeting').textContent = `Welcome back, ${name.split(' ')[0]}`;
+
+// Sign out
+document.getElementById('btn-logout').onclick = async () => {
+  await sb.auth.signOut();
+  window.location.href = 'index.html';
+};
+
+// Load assigned quizzes + attempts
+async function loadAssignments() {
+  // Get assignments with quiz + subject info
+  const { data: assignments, error } = await sb
+    .from('exam_assignments')
+    .select(`
+      quiz_id,
+      quizzes (
+        id, title, subtitle, icon, difficulty, timer_minutes, pass_mark,
+        subjects ( id, name, icon, color )
+      )
+    `)
+    .eq('student_id', userId);
+
+  if (error || !assignments?.length) {
+    document.getElementById('assignments-container').innerHTML = `
+      <div class="empty-state">
+        <div class="em">📭</div>
+        <h3>No exams assigned yet</h3>
+        <p>Your instructor hasn't assigned any exams to your account yet. Check back soon.</p>
+      </div>`;
+    return;
+  }
+
+  // Get all attempts for this student
+  const quizIds = assignments.map(a => a.quiz_id);
+  const { data: attempts } = await sb
+    .from('exam_attempts')
+    .select('*')
+    .eq('student_id', userId)
+    .in('quiz_id', quizIds)
+    .order('started_at', { ascending: false });
+
+  // Group by subject
+  const subjectMap = {};
+  for (const a of assignments) {
+    const quiz    = a.quizzes;
+    const subject = quiz?.subjects;
+    if (!subject) continue;
+    if (!subjectMap[subject.id]) subjectMap[subject.id] = { subject, quizzes: [] };
+    const quizAttempts = (attempts || []).filter(att => att.quiz_id === quiz.id);
+    subjectMap[subject.id].quizzes.push({ quiz, attempts: quizAttempts });
+  }
+
+  const container = document.getElementById('assignments-container');
+  if (!Object.keys(subjectMap).length) {
+    container.innerHTML = '<div class="empty-state"><div class="em">📭</div><h3>No exams yet</h3></div>';
+    return;
+  }
+
+  container.innerHTML = Object.values(subjectMap).map(({ subject, quizzes }) => `
+    <div class="subject-group">
+      <div class="subject-group-header">
+        <div class="subject-group-icon" style="background:${subject.color}22">${subject.icon}</div>
+        <span class="subject-group-name">${subject.name}</span>
+        <span class="subject-group-count">${quizzes.length} quiz${quizzes.length !== 1 ? 'zes' : ''}</span>
+      </div>
+      <div class="quiz-list">
+        ${quizzes.map(({ quiz, attempts: atts }) => renderQuizCard(quiz, atts, subject.color)).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  // Bind click → exam simulator
+  container.addEventListener('click', e => {
+    const card = e.target.closest('[data-quiz-id]');
+    if (!card) return;
+    const params = new URLSearchParams({ quiz: card.dataset.quizId, title: card.dataset.quizTitle });
+    window.location.href = `exam-simulator.html?${params}`;
+  });
+}
+
+function renderQuizCard(quiz, attempts, color) {
+  const lastAttempt   = attempts[0];
+  const attemptCount  = attempts.length;
+  const diff          = quiz.difficulty || 'medium';
+  const diffLabel     = diff.charAt(0).toUpperCase() + diff.slice(1);
+  const hasAttempt    = attemptCount > 0 && lastAttempt?.status !== 'in_progress';
+  const inProgress    = lastAttempt?.status === 'in_progress';
+
+  let statusPill = '';
+  if (inProgress) {
+    statusPill = `<span class="pill" style="background:#fff0d6;color:#b06000;border-color:#f5d898">⏸ In Progress</span>`;
+  } else if (hasAttempt) {
+    const pct   = Math.round(lastAttempt.score);
+    const pass  = pct >= (quiz.pass_mark || 60);
+    statusPill  = `<span class="pill ${pass ? 'pass' : 'fail'}">${pass ? '✓' : '✗'} ${pct}%</span>`;
+  }
+
+  const attHistory = attempts.filter(a => a.status === 'submitted').slice(0, 3).map(a => `
+    <div class="attempt-row">
+      <span class="att-date">${new Date(a.submitted_at).toLocaleDateString()}</span>
+      <span>${a.correct_q}/${a.total_q} correct</span>
+      <span class="att-score" style="color:${Math.round(a.score) >= (quiz.pass_mark||60) ? 'var(--green)' : 'var(--red)'}">${Math.round(a.score)}%</span>
+    </div>
+  `).join('');
+
+  return `
+    <div class="quiz-card ${hasAttempt ? 'has-attempt' : ''}" style="--card-color:${color}"
+         data-quiz-id="${quiz.id}" data-quiz-title="${encodeURIComponent(quiz.title)}">
+      <div class="quiz-icon-box">${quiz.icon || '📝'}</div>
+      <div class="quiz-info">
+        <div class="quiz-title">${quiz.title}</div>
+        ${quiz.subtitle ? `<div class="quiz-subtitle">${quiz.subtitle}</div>` : ''}
+        ${attHistory ? `<div class="attempts-section"><div class="attempts-label">Previous attempts</div>${attHistory}</div>` : ''}
+      </div>
+      <div class="quiz-pills">
+        <span class="pill">⏱ ${quiz.timer_minutes}m</span>
+        <span class="pill ${diff}">${diffLabel}</span>
+        ${statusPill}
+        ${attemptCount > 0 ? `<span class="pill">${attemptCount} attempt${attemptCount > 1 ? 's' : ''}</span>` : ''}
+      </div>
+      <span class="quiz-arrow">→</span>
+    </div>`;
+}
+
+loadAssignments();
+
+// ── ATTEMPT REVIEW ──────────────────────────────────────────────────────────
+window.reviewAttempt = async (attemptId, quizTitle, submittedAt, correctQ, totalQ, score, passMark) => {
+  // Show modal immediately with loading state
+  document.getElementById('review-modal-title').textContent = quizTitle + ' — Review';
+  document.getElementById('review-modal-meta').textContent  =
+    new Date(submittedAt).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+  document.getElementById('review-modal-body').innerHTML =
+    '<div style="text-align:center;padding:40px;color:var(--muted)">Loading answers…</div>';
+  const pass = score >= passMark;
+  document.getElementById('review-summary').innerHTML = `
+    <div><div class="rs-val rs-score ${pass ? 'pass':'fail'}">${score}%</div><div class="rs-lbl">Score</div></div>
+    <div class="rs-sep"></div>
+    <div><div class="rs-val" style="color:var(--green)">${correctQ}</div><div class="rs-lbl">Correct</div></div>
+    <div class="rs-sep"></div>
+    <div><div class="rs-val" style="color:var(--red)">${totalQ - correctQ}</div><div class="rs-lbl">Wrong</div></div>
+    <div class="rs-sep"></div>
+    <div><div class="rs-val">${totalQ}</div><div class="rs-lbl">Total</div></div>
+    <div class="rs-sep"></div>
+    <div><div class="rs-val" style="color:${pass ? 'var(--green)':'var(--red)'}">${pass ? 'PASSED' : 'FAILED'}</div><div class="rs-lbl">Result</div></div>`;
+  document.getElementById('review-modal').classList.add('open');
+
+  // Fetch attempt answers joined with questions
+  const { data: answerRows, error } = await sb
+    .from('attempt_answers')
+    .select('*, questions(text, options, answer, explanation, type)')
+    .eq('attempt_id', attemptId)
+    .order('answered_at');
+
+  if (error || !answerRows?.length) {
+    document.getElementById('review-modal-body').innerHTML =
+      '<div style="text-align:center;padding:40px;color:var(--muted)">No detailed answers available for this attempt.</div>';
+    return;
+  }
+
+  document.getElementById('review-modal-body').innerHTML = answerRows.map((row, idx) => {
+    const q        = row.questions;
+    if (!q) return '';
+    const opts     = q.options || [];
+    const correct  = Array.isArray(q.answer) ? q.answer : (q.answer != null ? [q.answer] : []);
+    const selected = Array.isArray(row.selected) ? row.selected : (row.selected != null ? [row.selected] : []);
+    const isRight  = row.is_correct;
+
+    const selectedLabels = selected.length
+      ? selected.map(i => opts[i] ?? `Option ${i+1}`).join(', ')
+      : '<em>Not answered</em>';
+    const correctLabels  = correct.map(i => opts[i] ?? `Option ${i+1}`).join(', ');
+
+    return `<div class="review-modal-item ${isRight ? 'correct' : 'wrong'}">
+      <div class="rmi-header ${isRight ? 'correct' : 'wrong'}">
+        <span class="rmi-num">Q${idx + 1}</span>
+        <span class="rmi-text">${q.text}</span>
+        <span class="rmi-badge ${isRight ? 'correct' : 'wrong'}">${isRight ? '✓ Correct' : '✗ Wrong'}</span>
+      </div>
+      <div class="rmi-body">
+        <div class="rmi-answer-row">
+          <span class="lbl">Your answer:</span>
+          <span class="val ${isRight ? 'correct-val' : 'wrong-val'}">${selectedLabels}</span>
+        </div>
+        ${!isRight ? `<div class="rmi-answer-row">
+          <span class="lbl">Correct answer:</span>
+          <span class="val correct-val">${correctLabels}</span>
+        </div>` : ''}
+        ${q.explanation ? `<div class="rmi-explanation"><strong>Explanation:</strong> ${q.explanation}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+};
+
+// Close modal on backdrop click
+document.getElementById('review-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('review-modal'))
+    document.getElementById('review-modal').classList.remove('open');
+});
+
+</script>
+
+<!-- Attempt Review Modal -->
+<div class="modal-overlay" id="review-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <h3 id="review-modal-title">Attempt Review</h3>
+        <p id="review-modal-meta"></p>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('review-modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="review-summary" id="review-summary"></div>
+      <div id="review-modal-body">
+        <div style="text-align:center;padding:40px;color:var(--muted)">Loading…</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn secondary" onclick="document.getElementById('review-modal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExamPortal — Sign In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1a2b4a; --gold:#c9972b; --gold-light:#f5e6c4;
+  --cream:#f7f4ef; --paper:#fff; --border:#e2ddd5; --muted:#7a7060;
+  --accent:#3b6fd4; --red:#b53030; --red-bg:#fde8e8;
+  --green:#1d7a4f; --green-bg:#d4f0e2;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{font-family:'DM Sans',sans-serif;background:var(--navy);min-height:100vh;display:flex;align-items:center;justify-content:center;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:44px 44px}
+
+.card{background:var(--paper);border-radius:18px;padding:48px 52px;width:100%;max-width:460px;box-shadow:0 28px 90px rgba(0,0,0,.4);animation:rise .4s ease}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+
+.logo{display:flex;align-items:center;gap:11px;margin-bottom:36px}
+.crest{width:36px;height:36px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;color:var(--navy);flex-shrink:0}
+.logo-text{font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--navy)}
+
+.tabs{display:flex;background:var(--cream);border-radius:10px;padding:4px;gap:4px;margin-bottom:30px}
+.tab{flex:1;padding:9px;border:none;background:none;border-radius:7px;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:500;color:var(--muted);cursor:pointer;transition:all .2s}
+.tab.active{background:var(--paper);color:var(--navy);box-shadow:0 1px 6px rgba(0,0,0,.1);font-weight:600}
+
+.field{margin-bottom:17px}
+.field label{display:block;font-size:.75rem;font-weight:600;color:var(--navy);margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase}
+.field input,.field select{width:100%;padding:12px 15px;border:1.5px solid var(--border);border-radius:9px;font-size:.92rem;color:var(--navy);background:var(--cream);outline:none;transition:border-color .2s;font-family:'DM Sans',sans-serif}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.field select{cursor:pointer}
+
+.btn{width:100%;padding:13px;background:var(--navy);color:#fff;border:none;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.92rem;font-weight:600;cursor:pointer;transition:background .2s;margin-top:6px;letter-spacing:.02em;position:relative}
+.btn:hover{background:var(--accent)}
+.btn:disabled{background:var(--muted);cursor:not-allowed}
+.btn .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.alert{padding:11px 15px;border-radius:8px;font-size:.82rem;margin-top:14px;display:none;line-height:1.5}
+.alert.error{background:var(--red-bg);color:var(--red);display:block}
+.alert.success{background:var(--green-bg);color:var(--green);display:block}
+
+.divider{text-align:center;margin:20px 0;font-size:.75rem;color:var(--muted);position:relative}
+.divider::before,.divider::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--border)}
+.divider::before{left:0}.divider::after{right:0}
+
+.setup-note{background:var(--gold-light);border:1px solid #e5c97a;border-radius:8px;padding:11px 15px;font-size:.78rem;color:#7a5a00;margin-bottom:20px;line-height:1.5}
+.setup-note strong{display:block;margin-bottom:2px}
+</style>
+</head>
+<body>
+
+<div class="card" id="card">
+  <div class="logo">
+    <div class="crest">EP</div>
+    <span class="logo-text">ExamPortal</span>
+  </div>
+
+  <!-- IMPORTANT: replace with your real Supabase URL & anon key -->
+  <div class="setup-note" id="setup-note">
+    <strong>⚙️ Setup required</strong>
+    Open this file and replace <code>YOUR_SUPABASE_URL</code> and <code>YOUR_SUPABASE_ANON_KEY</code> in the script below.
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+    <button class="tab" id="tab-register" onclick="switchTab('register')">Register</button>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="pane-login">
+    <div class="field"><label>Email</label><input type="email" id="l-email" placeholder="you@example.com" autocomplete="email"></div>
+    <div class="field"><label>Password</label><input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password"></div>
+    <button class="btn" id="btn-login" onclick="doLogin()">Sign In</button>
+    <div class="alert" id="login-alert"></div>
+  </div>
+
+  <!-- REGISTER -->
+  <div id="pane-register" style="display:none">
+    <div class="field"><label>Full Name</label><input type="text" id="r-name" placeholder="Jane Smith"></div>
+    <div class="field"><label>Email</label><input type="email" id="r-email" placeholder="you@example.com"></div>
+    <div class="field"><label>Password</label><input type="password" id="r-pass" placeholder="Min 6 characters"></div>
+    <div class="field">
+      <label>Account Type</label>
+      <select id="r-role">
+        <option value="student">Student</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <button class="btn" id="btn-register" onclick="doRegister()">Create Account</button>
+    <div class="alert" id="register-alert"></div>
+  </div>
+</div>
+
+<script type="module">
+// ── CONFIG ──────────────────────────────────────────────────
+// Replace these two values with your project's credentials
+// from: Supabase Dashboard → Project Settings → API
+const SUPABASE_URL  = 'https://aodscryqciuijocnjmnb.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvZHNjcnlxY2l1aWpvY25qbW5iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzNzYyNTcsImV4cCI6MjA4OTk1MjI1N30.PccLR_q3w7wbbeCZdnIBKVaNc6n03RQIab6-2-WHk4E';
+// ────────────────────────────────────────────────────────────
+
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// Hide setup note if keys are real
+if (SUPABASE_URL !== 'YOUR_SUPABASE_URL') {
+  document.getElementById('setup-note').style.display = 'none';
+}
+
+// If already logged in, redirect
+const { data: { session } } = await sb.auth.getSession();
+if (session) redirect(session);
+
+window.switchTab = (tab) => {
+  document.getElementById('pane-login').style.display    = tab === 'login'    ? 'block' : 'none';
+  document.getElementById('pane-register').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('tab-login').classList.toggle('active',    tab === 'login');
+  document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+};
+
+window.doLogin = async () => {
+  const btn = document.getElementById('btn-login');
+  const alert = document.getElementById('login-alert');
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  if (!email || !pass) { showAlert(alert, 'Please fill in all fields.', 'error'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Signing in…';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) { showAlert(alert, error.message, 'error'); btn.disabled = false; btn.textContent = 'Sign In'; return; }
+  redirect(data.session);
+};
+
+window.doRegister = async () => {
+  const btn   = document.getElementById('btn-register');
+  const alert = document.getElementById('register-alert');
+  const name  = document.getElementById('r-name').value.trim();
+  const email = document.getElementById('r-email').value.trim();
+  const pass  = document.getElementById('r-pass').value;
+  const role  = document.getElementById('r-role').value;
+  if (!name || !email || !pass) { showAlert(alert, 'Please fill in all fields.', 'error'); return; }
+  if (pass.length < 6) { showAlert(alert, 'Password must be at least 6 characters.', 'error'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Creating account…';
+  const { data, error } = await sb.auth.signUp({
+    email, password: pass,
+    options: { data: { full_name: name, role } }
+  });
+  if (error) { showAlert(alert, error.message, 'error'); btn.disabled = false; btn.textContent = 'Create Account'; return; }
+  showAlert(alert, 'Account created! Signing you in…', 'success');
+  setTimeout(() => redirect(data.session), 1200);
+};
+
+async function redirect(session) {
+  if (!session) return;
+  const { data: profile } = await sb.from('profiles').select('role').eq('id', session.user.id).single();
+  if (profile?.role === 'admin') {
+    window.location.href = 'admin.html';
+  } else {
+    window.location.href = 'dashboard.html';
+  }
+}
+
+function showAlert(el, msg, type) {
+  el.textContent = msg;
+  el.className   = `alert ${type}`;
+}
+
+// Enter key support
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const loginVisible = document.getElementById('pane-login').style.display !== 'none';
+  if (loginVisible) window.doLogin(); else window.doRegister();
+});
+</script>
+</body>
+</html>

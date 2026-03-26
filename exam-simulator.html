@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExamPortal — Exam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1a2b4a; --navy-mid:#243557; --accent:#3b6fd4; --accent-soft:#dce8ff;
+  --gold:#c9972b; --bg:#f4f2ee; --surface:#fff; --border:#ddd8d0;
+  --text:#1e1e1e; --muted:#6b6b6b;
+  --green:#1d7a4f; --green-bg:#d4f0e2; --red:#b53030; --red-bg:#fde8e8;
+  --warn:#b06000; --warn-bg:#fff0d6;
+  --sidebar-w:240px; --header-h:60px; --r:10px;
+  --shadow:0 2px 12px rgba(0,0,0,.08); --shadow-lg:0 8px 32px rgba(0,0,0,.12);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+/* Header */
+header{position:fixed;top:0;left:0;right:0;z-index:100;height:var(--header-h);background:var(--navy);display:flex;align-items:center;justify-content:space-between;padding:0 24px;box-shadow:0 2px 16px rgba(0,0,0,.25)}
+.header-brand{display:flex;align-items:center;gap:10px;font-family:'Lora',serif;color:#fff;font-size:1.1rem}
+.header-brand .crest{width:32px;height:32px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;color:var(--navy);font-weight:700;flex-shrink:0}
+.header-meta{display:flex;align-items:center;gap:16px;color:rgba(255,255,255,.75);font-size:.82rem}
+#timer-display{font-family:'JetBrains Mono',monospace;font-size:1rem;color:#fff;background:rgba(255,255,255,.1);padding:4px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.15);letter-spacing:.05em;transition:background .3s,color .3s}
+#timer-display.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--gold)}
+#timer-display.urgent{background:var(--red-bg);color:var(--red);border-color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+/* Layout */
+.app-layout{display:flex;padding-top:var(--header-h);min-height:100vh}
+
+/* Sidebar */
+.sidebar{position:fixed;top:var(--header-h);bottom:0;left:0;width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;box-shadow:2px 0 10px rgba(0,0,0,.05)}
+.sidebar-header{padding:16px 16px 12px;border-bottom:1px solid var(--border);background:var(--navy);color:#fff}
+.sidebar-header h3{font-family:'Lora',serif;font-size:.92rem;font-weight:600;letter-spacing:.02em;margin-bottom:6px}
+.sidebar-progress{font-size:.75rem;color:rgba(255,255,255,.65)}
+.sidebar-progress-bar{margin-top:6px;height:3px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden}
+.sidebar-progress-fill{height:100%;background:var(--gold);border-radius:2px;transition:width .4s ease}
+.sidebar-legend{padding:10px 14px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:.72rem;color:var(--muted)}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0;border:1.5px solid var(--border)}
+.legend-dot.answered{background:#9eafc5;border-color:#9eafc5}
+.legend-dot.current{background:var(--accent);border-color:var(--accent)}
+.legend-dot.correct{background:var(--green);border-color:var(--green)}
+.legend-dot.wrong{background:var(--red);border-color:var(--red)}
+.sidebar-grid{flex:1;overflow-y:auto;padding:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;align-content:start}
+.q-box{aspect-ratio:1;border-radius:5px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:600;cursor:pointer;transition:all .18s;color:var(--navy);background:#fff;user-select:none}
+.q-box:hover{border-color:var(--accent);color:var(--accent);transform:scale(1.05)}
+.q-box.current{border-color:var(--accent);background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(59,111,212,.4)}
+.q-box.answered{background:#9eafc5;border-color:#9eafc5;color:#fff}
+.q-box.correct{background:var(--green);border-color:var(--green);color:#fff}
+.q-box.wrong{background:var(--red);border-color:var(--red);color:#fff}
+.sidebar-actions{padding:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.btn-submit{width:100%;padding:10px;background:var(--navy);color:#fff;border:none;border-radius:var(--r);font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;transition:background .2s;letter-spacing:.02em}
+.btn-submit:hover{background:var(--accent)}
+.btn-submit:disabled{background:var(--muted);cursor:not-allowed}
+
+/* Main */
+.main-content{margin-left:var(--sidebar-w);flex:1;padding:32px 40px;max-width:860px;width:100%}
+.quiz-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.quiz-meta-left{font-family:'Lora',serif;color:var(--muted);font-size:.85rem;font-style:italic}
+.quiz-meta-right{font-size:.8rem;color:var(--muted);background:var(--surface);padding:4px 12px;border-radius:20px;border:1px solid var(--border)}
+
+/* Question card */
+.question-card{background:var(--surface);border-radius:14px;box-shadow:var(--shadow-lg);padding:36px 40px;margin-bottom:24px;border:1px solid var(--border);animation:slideIn .28s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.question-tag{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:4px;margin-bottom:16px}
+.question-tag .type-badge{background:var(--accent);color:#fff;padding:1px 5px;border-radius:3px;font-size:.65rem}
+.question-text{font-family:'Lora',serif;font-size:1.18rem;line-height:1.65;color:var(--text);margin-bottom:28px}
+.options-list{display:flex;flex-direction:column;gap:10px}
+.option-item{display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;transition:all .18s;background:#fafafa;position:relative}
+.option-item:hover:not(.locked){border-color:var(--accent);background:var(--accent-soft)}
+.option-item.selected{border-color:var(--accent);background:var(--accent-soft)}
+.option-item.locked{cursor:default}
+.option-item.correct-answer{border-color:var(--green);background:var(--green-bg)}
+.option-item.wrong-answer{border-color:var(--red);background:var(--red-bg)}
+.option-item.missed-answer{border-color:var(--green);background:var(--green-bg);opacity:.7}
+.option-marker{width:22px;height:22px;flex-shrink:0;border:2px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;margin-top:1px;transition:all .18s;color:var(--muted);background:#fff}
+.checkbox-type .option-marker{border-radius:5px}
+.option-item.selected .option-marker{background:var(--accent);border-color:var(--accent);color:#fff}
+.option-item.correct-answer .option-marker{background:var(--green);border-color:var(--green);color:#fff}
+.option-item.wrong-answer .option-marker{background:var(--red);border-color:var(--red);color:#fff}
+.option-item.missed-answer .option-marker{background:var(--green);border-color:var(--green);color:#fff}
+.option-text{font-size:.92rem;line-height:1.5;flex:1;color:var(--text)}
+.option-item.correct-answer .option-text{color:var(--green)}
+.option-item.wrong-answer  .option-text{color:var(--red)}
+.hint-text{margin-top:10px;font-size:.78rem;color:var(--muted);font-style:italic;display:flex;align-items:center;gap:5px}
+.explanation-box{margin-top:20px;padding:14px 18px;border-radius:8px;background:#f0f4f8;border-left:3px solid var(--accent);font-size:.85rem;line-height:1.6;color:var(--navy-mid);display:none}
+.explanation-box.visible{display:block;animation:slideIn .3s ease}
+.explanation-box strong{font-weight:600;color:var(--navy)}
+
+/* Nav */
+.nav-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.btn-nav{display:flex;align-items:center;gap:8px;padding:10px 22px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--navy);font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .18s}
+.btn-nav:hover{border-color:var(--accent);color:var(--accent)}
+.btn-nav:disabled{opacity:.4;cursor:not-allowed}
+.btn-nav.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn-nav.primary:hover{background:var(--accent);border-color:var(--accent)}
+.nav-position{font-size:.82rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+
+/* Results */
+#results-screen{display:none}
+.results-card{background:var(--surface);border-radius:16px;box-shadow:var(--shadow-lg);padding:48px;text-align:center;margin-bottom:32px;border:1px solid var(--border)}
+.results-icon{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 20px}
+.results-icon.pass{background:var(--green-bg)}.results-icon.fail{background:var(--red-bg)}
+.results-score{font-family:'Lora',serif;font-size:4rem;font-weight:600;line-height:1;margin-bottom:6px}
+.results-score.pass{color:var(--green)}.results-score.fail{color:var(--red)}
+.results-percent{font-size:1.1rem;color:var(--muted);margin-bottom:20px}
+.results-verdict{font-family:'Lora',serif;font-style:italic;font-size:1.15rem;color:var(--navy);margin-bottom:28px}
+.results-stats{display:flex;justify-content:center;gap:32px;padding:20px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:28px}
+.stat-item{text-align:center}
+.stat-value{font-size:1.6rem;font-weight:700;font-family:'Lora',serif}
+.stat-value.green{color:var(--green)}.stat-value.red{color:var(--red)}
+.stat-label{font-size:.78rem;color:var(--muted);margin-top:2px}
+.results-actions{display:flex;gap:12px;justify-content:center}
+.btn-results{padding:12px 28px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-results.primary{background:var(--navy);color:#fff;border:none}
+.btn-results.primary:hover{background:var(--accent)}
+.btn-results.secondary{background:transparent;color:var(--navy);border:1.5px solid var(--border)}
+.btn-results.secondary:hover{border-color:var(--accent);color:var(--accent)}
+.review-section{margin-bottom:28px}
+.review-section h3{font-family:'Lora',serif;font-size:1.2rem;color:var(--navy);margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.review-item{background:var(--surface);border-radius:12px;padding:22px 26px;margin-bottom:14px;border:1px solid var(--border);border-left:4px solid var(--border)}
+.review-item.correct{border-left-color:var(--green)}
+.review-item.wrong{border-left-color:var(--red)}
+.review-q{font-family:'Lora',serif;font-size:.98rem;color:var(--navy);margin-bottom:14px;line-height:1.55}
+.review-ans{font-size:.82rem;margin-bottom:6px;display:flex;align-items:flex-start;gap:8px}
+.review-ans .lbl{font-weight:600;color:var(--muted);min-width:80px;flex-shrink:0}
+.review-explanation{margin-top:10px;font-size:.8rem;color:var(--navy-mid);background:#f0f4f8;border-left:2px solid var(--accent);padding:10px 14px;border-radius:4px;line-height:1.55}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(10,20,40,.5);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--surface);border-radius:14px;padding:36px;max-width:380px;width:90%;box-shadow:var(--shadow-lg);animation:mIn .22s ease;text-align:center}
+@keyframes mIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.modal-box h3{font-family:'Lora',serif;font-size:1.2rem;color:var(--navy);margin-bottom:10px}
+.modal-box p{font-size:.88rem;color:var(--muted);line-height:1.6;margin-bottom:24px}
+.modal-actions{display:flex;gap:10px;justify-content:center}
+.btn-modal{padding:10px 24px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-modal.primary{background:var(--navy);color:#fff;border:none}
+.btn-modal.primary:hover{background:var(--accent)}
+.btn-modal.secondary{background:transparent;color:var(--navy);border:1.5px solid var(--border)}
+
+/* Loading / Error */
+.loading-screen{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 60px);flex-direction:column;gap:14px;color:var(--muted);font-size:.9rem}
+.spinner-large{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error-screen{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 60px);flex-direction:column;gap:12px;text-align:center;padding:40px}
+.error-screen h2{font-family:'Lora',serif;color:var(--navy)}
+.error-screen p{color:var(--muted);font-size:.88rem;max-width:400px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand"><div class="crest">EP</div><span id="exam-title">Loading…</span></div>
+  <div class="header-meta">
+    <span id="autosave-msg" style="font-size:.75rem;opacity:0;transition:opacity .4s">Saved</span>
+    <div id="timer-display">--:--</div>
+  </div>
+</header>
+
+<!-- Loading -->
+<div class="app-layout" id="loading-screen">
+  <div style="margin-left:var(--sidebar-w);flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:var(--muted)">
+    <div class="spinner-large"></div>
+    <span>Loading exam…</span>
+  </div>
+</div>
+
+<!-- Quiz screen -->
+<div class="app-layout" id="quiz-screen" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h3 id="sb-quiz-title">Quiz</h3>
+      <div class="sidebar-progress">
+        <span id="sb-progress-text">0 of 0 answered</span>
+        <div class="sidebar-progress-bar"><div class="sidebar-progress-fill" id="sb-progress-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="sidebar-legend">
+      <div class="legend-item"><div class="legend-dot"></div>Unanswered</div>
+      <div class="legend-item"><div class="legend-dot answered"></div>Answered</div>
+      <div class="legend-item"><div class="legend-dot current"></div>Current</div>
+      <div class="legend-item"><div class="legend-dot correct"></div>Correct</div>
+    </div>
+    <div class="sidebar-grid" id="sidebar-grid"></div>
+    <div class="sidebar-actions">
+      <button class="btn-submit" id="btn-submit" onclick="QuizController.confirmSubmit()">Submit Exam</button>
+    </div>
+  </aside>
+  <main class="main-content">
+    <div class="quiz-meta">
+      <div class="quiz-meta-left" id="quiz-meta-title"></div>
+      <div class="quiz-meta-right" id="quiz-meta-right">Question 1 of 1</div>
+    </div>
+    <div id="question-card-wrap"></div>
+    <div class="nav-bar">
+      <button class="btn-nav" id="btn-prev" onclick="QuizController.prev()">← Previous</button>
+      <span class="nav-position" id="nav-pos">1 / 1</span>
+      <button class="btn-nav primary" id="btn-next" onclick="QuizController.next()">Next →</button>
+    </div>
+  </main>
+</div>
+
+<!-- Results screen -->
+<div class="app-layout" id="results-screen" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-header"><h3 id="sb-quiz-title-r">Results</h3><div class="sidebar-progress"><span id="sb-progress-text-r"></span></div></div>
+    <div class="sidebar-legend">
+      <div class="legend-item"><div class="legend-dot correct"></div>Correct</div>
+      <div class="legend-item"><div class="legend-dot wrong"></div>Wrong</div>
+    </div>
+    <div class="sidebar-grid" id="sidebar-grid-r"></div>
+    <div class="sidebar-actions">
+      <button class="btn-submit" onclick="window.location.href='dashboard.html'">← Dashboard</button>
+    </div>
+  </aside>
+  <main class="main-content">
+    <div id="results-card"></div>
+    <div class="review-section">
+      <h3>Question Review</h3>
+      <div id="review-list"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Submit Confirm Modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal-box">
+    <h3>Submit Exam?</h3>
+    <p id="confirm-msg"></p>
+    <div class="modal-actions">
+      <button class="btn-modal secondary" onclick="document.getElementById('confirm-modal').classList.remove('open')">Cancel</button>
+      <button class="btn-modal primary" onclick="QuizController.submitExam()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+// ── CONFIG ──────────────────────────────────────────────────
+const SUPABASE_URL  = 'https://aodscryqciuijocnjmnb.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvZHNjcnlxY2l1aWpvY25qbW5iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzNzYyNTcsImV4cCI6MjA4OTk1MjI1N30.PccLR_q3w7wbbeCZdnIBKVaNc6n03RQIab6-2-WHk4E';
+// ────────────────────────────────────────────────────────────
+
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// Auth guard
+const { data: { session } } = await sb.auth.getSession();
+if (!session) { window.location.href = 'index.html'; }
+const userId = session.user.id;
+
+const params  = new URLSearchParams(location.search);
+const quizId  = params.get('quiz');
+if (!quizId) { window.location.href = 'dashboard.html'; }
+
+// ── STATE ──────────────────────────────────────────────────
+let quiz, questions, attempt, answers = {}, currentIndex = 0;
+let timerSeconds = 0, timerInterval, submitted = false;
+
+// ── BOOT ───────────────────────────────────────────────────
+async function init() {
+  // Load quiz
+  const { data: q } = await sb.from('quizzes').select('*').eq('id', quizId).single();
+  if (!q) { showError('Quiz not found or not assigned to you.'); return; }
+  quiz = q;
+
+  document.getElementById('exam-title').textContent    = quiz.title;
+  document.getElementById('quiz-meta-title').textContent = quiz.title;
+  document.getElementById('sb-quiz-title').textContent  = quiz.title;
+
+  // Load questions
+  const { data: qs } = await sb.from('questions').select('*').eq('quiz_id', quizId).order('sort_order');
+  if (!qs?.length) { showError('This quiz has no questions yet.'); return; }
+  questions = qs;
+
+  // Check for existing in-progress attempt
+  const { data: existing } = await sb
+    .from('exam_attempts')
+    .select('*')
+    .eq('quiz_id', quizId)
+    .eq('student_id', userId)
+    .eq('status', 'in_progress')
+    .order('started_at', { ascending: false })
+    .limit(1)
+    .single();
+
+  if (existing) {
+    attempt = existing;
+    // Load existing answers
+    const { data: existingAnswers } = await sb
+      .from('attempt_answers')
+      .select('*')
+      .eq('attempt_id', attempt.id);
+    for (const a of (existingAnswers || [])) {
+      answers[a.question_id] = new Set(a.selected || []);
+    }
+    // Restore timer (elapsed seconds since start)
+    const elapsed = Math.floor((Date.now() - new Date(attempt.started_at).getTime()) / 1000);
+    timerSeconds  = Math.max(0, quiz.timer_minutes * 60 - elapsed);
+  } else {
+    // Create new attempt
+    const { data: newAttempt } = await sb.from('exam_attempts').insert({
+      quiz_id: quizId, student_id: userId, status: 'in_progress', total_q: questions.length
+    }).select().single();
+    attempt = newAttempt;
+    timerSeconds = quiz.timer_minutes * 60;
+  }
+
+  if (timerSeconds <= 0) { autoSubmit(); return; }
+
+  // Show quiz screen
+  document.getElementById('loading-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display    = 'flex';
+
+  renderQuestion();
+  updateSidebar();
+  startTimer();
+}
+
+// ── TIMER ──────────────────────────────────────────────────
+function startTimer() {
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    timerSeconds--;
+    updateTimerDisplay();
+    if (timerSeconds <= 0) { clearInterval(timerInterval); autoSubmit(); }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer-display');
+  const m  = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+  const s  = String(timerSeconds % 60).padStart(2, '0');
+  el.textContent = `${m}:${s}`;
+  el.className   = timerSeconds <= 60 ? 'urgent' : timerSeconds <= 300 ? 'warn' : '';
+}
+
+async function autoSubmit() {
+  await sb.from('exam_attempts').update({ status: 'timed_out' }).eq('id', attempt.id);
+  await finaliseSubmit();
+}
+
+// ── RENDER ─────────────────────────────────────────────────
+function renderQuestion() {
+  const q   = questions[currentIndex];
+  const sel = answers[q.id] || new Set();
+  const multi = q.type === 'multiple';
+
+  const optionsHtml = (q.options || []).map((opt, i) => {
+    const isSel = sel.has(i);
+    return `
+      <div class="option-item${isSel ? ' selected' : ''}${multi ? ' checkbox-type' : ''}"
+           data-oi="${i}" onclick="QuizController.select(${i})">
+        <div class="option-marker">${isSel ? (multi ? '✓' : '●') : ''}</div>
+        <span class="option-text">${opt}</span>
+      </div>`;
+  }).join('');
+
+  document.getElementById('question-card-wrap').innerHTML = `
+    <div class="question-card">
+      <div class="question-tag">
+        Q${currentIndex + 1}
+        <span class="type-badge">${multi ? 'MULTIPLE' : 'SINGLE'}</span>
+      </div>
+      <div class="question-text">${q.text}</div>
+      <div class="options-list">${optionsHtml}</div>
+      ${q.hint ? `<div class="hint-text">💡 ${q.hint}</div>` : ''}
+    </div>`;
+
+  document.getElementById('quiz-meta-right').textContent  = `Question ${currentIndex + 1} of ${questions.length}`;
+  document.getElementById('nav-pos').textContent          = `${currentIndex + 1} / ${questions.length}`;
+  document.getElementById('btn-prev').disabled = currentIndex === 0;
+  const isLast = currentIndex === questions.length - 1;
+  const btnNext = document.getElementById('btn-next');
+  if (isLast) {
+    btnNext.textContent = 'Finish Attempt';
+    btnNext.onclick = () => QuizController.confirmSubmit();
+    btnNext.disabled = false;
+  } else {
+    btnNext.textContent = 'Next →';
+    btnNext.onclick = () => QuizController.next();
+    btnNext.disabled = false;
+  }
+}
+
+function updateSidebar() {
+  const total    = questions.length;
+  const answered = Object.keys(answers).filter(qid => answers[qid]?.size > 0).length;
+  document.getElementById('sb-progress-text').textContent = `${answered} of ${total} answered`;
+  document.getElementById('sb-progress-fill').style.width = `${(answered / total) * 100}%`;
+  document.getElementById('sidebar-grid').innerHTML = questions.map((q, i) => {
+    const isAns = answers[q.id]?.size > 0;
+    const isCur = i === currentIndex;
+    return `<div class="q-box${isCur ? ' current' : isAns ? ' answered' : ''}" onclick="QuizController.jump(${i})">${i + 1}</div>`;
+  }).join('');
+}
+
+// ── CONTROLLER ─────────────────────────────────────────────
+window.QuizController = {
+  select(oi) {
+    if (submitted) return;
+    const q   = questions[currentIndex];
+    const sel = answers[q.id] || new Set();
+    if (q.type === 'single') {
+      answers[q.id] = new Set([oi]);
+    } else {
+      if (sel.has(oi)) sel.delete(oi); else sel.add(oi);
+      answers[q.id] = sel;
+    }
+    saveAnswer(q.id);
+    renderQuestion();
+    updateSidebar();
+  },
+  prev() { if (currentIndex > 0) { currentIndex--; renderQuestion(); updateSidebar(); } },
+  next() { if (currentIndex < questions.length - 1) { currentIndex++; renderQuestion(); updateSidebar(); } },
+  jump(i) { currentIndex = i; renderQuestion(); updateSidebar(); },
+  confirmSubmit() {
+    const unanswered = questions.filter(q => !answers[q.id]?.size).length;
+    const isLast = currentIndex === questions.length - 1;
+    document.querySelector('#confirm-modal h3').textContent = isLast ? 'Finish Attempt?' : 'Submit Exam?';
+    document.getElementById('confirm-msg').textContent = unanswered > 0
+      ? `You have ${unanswered} unanswered question${unanswered > 1 ? 's' : ''}. Are you sure you want to finish?`
+      : 'You have answered all questions. Ready to submit your attempt?';
+    document.getElementById('confirm-modal').classList.add('open');
+  },
+  async submitExam() {
+    document.getElementById('confirm-modal').classList.remove('open');
+    clearInterval(timerInterval);
+    await finaliseSubmit();
+  }
+};
+
+async function saveAnswer(questionId) {
+  const sel  = answers[questionId] || new Set();
+  const selArr = Array.from(sel);
+  const q    = questions.find(q => q.id === questionId);
+  const correct = Array.isArray(q.answer) ? q.answer : [q.answer];
+  const isCorrect = sel.size === correct.length && correct.every(a => sel.has(a));
+
+  // Upsert answer
+  await sb.from('attempt_answers').upsert({
+    attempt_id: attempt.id, question_id: questionId,
+    selected: selArr, is_correct: isCorrect
+  }, { onConflict: 'attempt_id,question_id' });
+
+  flashSaved();
+}
+
+function flashSaved() {
+  const el = document.getElementById('autosave-msg');
+  el.style.opacity = '1';
+  setTimeout(() => el.style.opacity = '0', 1500);
+}
+
+async function finaliseSubmit() {
+  submitted = true;
+  document.getElementById('btn-submit').disabled    = true;
+  document.getElementById('btn-submit').textContent = 'Submitted';
+
+  // Calculate score
+  let correct = 0;
+  for (const q of questions) {
+    const sel     = answers[q.id] || new Set();
+    const ans     = Array.isArray(q.answer) ? q.answer : [q.answer];
+    const isRight = sel.size === ans.length && ans.every(a => sel.has(a));
+    if (isRight) correct++;
+  }
+  const score = (correct / questions.length) * 100;
+
+  // Update attempt
+  await sb.from('exam_attempts').update({
+    status: 'submitted', score, correct_q: correct,
+    total_q: questions.length, submitted_at: new Date().toISOString()
+  }).eq('id', attempt.id);
+
+  showResults(score, correct);
+}
+
+function showResults(score, correct) {
+  const pass    = score >= (quiz.pass_mark || 60);
+  const pct     = Math.round(score);
+  const wrong   = questions.length - correct;
+
+  document.getElementById('quiz-screen').style.display    = 'none';
+  document.getElementById('results-screen').style.display = 'flex';
+
+  document.getElementById('sb-quiz-title-r').textContent   = quiz.title;
+  document.getElementById('sb-progress-text-r').textContent = `${correct}/${questions.length} correct`;
+
+  // Sidebar grid (review mode)
+  document.getElementById('sidebar-grid-r').innerHTML = questions.map((q, i) => {
+    const sel     = answers[q.id] || new Set();
+    const ans     = Array.isArray(q.answer) ? q.answer : [q.answer];
+    const isRight = sel.size === ans.length && ans.every(a => sel.has(a));
+    return `<div class="q-box ${isRight ? 'correct' : 'wrong'}" onclick="scrollToReview(${i})">${i + 1}</div>`;
+  }).join('');
+
+  // Results card
+  document.getElementById('results-card').innerHTML = `
+    <div class="results-card">
+      <div class="results-icon ${pass ? 'pass' : 'fail'}">${pass ? '🎉' : '📚'}</div>
+      <div class="results-score ${pass ? 'pass' : 'fail'}">${pct}%</div>
+      <div class="results-percent">${correct} of ${questions.length} correct</div>
+      <div class="results-verdict">${pass ? 'Congratulations — you passed!' : 'Keep studying, you\'ll get there!'}</div>
+      <div class="results-stats">
+        <div class="stat-item"><div class="stat-value green">${correct}</div><div class="stat-label">Correct</div></div>
+        <div class="stat-item"><div class="stat-value red">${wrong}</div><div class="stat-label">Wrong</div></div>
+        <div class="stat-item"><div class="stat-value">${questions.length}</div><div class="stat-label">Total</div></div>
+        <div class="stat-item"><div class="stat-value">${quiz.pass_mark || 60}%</div><div class="stat-label">Pass Mark</div></div>
+      </div>
+      <div class="results-actions">
+        <button class="btn-results primary" onclick="window.location.href='exam-simulator.html?quiz=${quizId}'">Retake Exam</button>
+        <button class="btn-results secondary" onclick="window.location.href='dashboard.html'">Dashboard</button>
+      </div>
+    </div>`;
+
+  // Review list
+  document.getElementById('review-list').innerHTML = questions.map((q, i) => {
+    const sel     = answers[q.id] || new Set();
+    const ans     = Array.isArray(q.answer) ? q.answer : [q.answer];
+    const isRight = sel.size === ans.length && ans.every(a => sel.has(a));
+    const opts    = q.options || [];
+    const selLabels = sel.size ? Array.from(sel).map(i => opts[i]).join(', ') : 'Not answered';
+    const ansLabels = ans.map(i => opts[i]).join(', ');
+    return `
+      <div class="review-item ${isRight ? 'correct' : 'wrong'}" id="review-q-${i}">
+        <div class="review-q">${i + 1}. ${q.text}</div>
+        <div class="review-ans"><span class="lbl">Your answer:</span> <span style="color:${isRight ? 'var(--green)' : 'var(--red)'}">${selLabels}</span></div>
+        ${!isRight ? `<div class="review-ans"><span class="lbl">Correct:</span> <span style="color:var(--green)">${ansLabels}</span></div>` : ''}
+        ${q.explanation ? `<div class="review-explanation"><strong>Explanation:</strong> ${q.explanation}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+window.scrollToReview = (i) => {
+  document.getElementById(`review-q-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+function showError(msg) {
+  document.getElementById('loading-screen').style.display = 'none';
+  document.body.innerHTML += `
+    <div style="margin-left:var(--sidebar-w);flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:40px">
+      <div style="font-size:2.5rem">⚠️</div>
+      <h2 style="font-family:'Lora',serif;color:var(--navy)">${msg}</h2>
+      <a href="dashboard.html" style="color:var(--accent)">← Back to dashboard</a>
+    </div>`;
+}
+
+init();
+</script>
+</body>
+</html>
